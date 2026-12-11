@@ -143,14 +143,27 @@ detect_platforms() {
   done
 }
 
-discover_skills() {
-  local dir skill
-  for dir in "$repo_root"/skills/*; do
-    if [[ ! -d "$dir" ]]; then
-      continue
+resolve_src() {
+  local name="$1" d
+  for d in "${SKILL_SOURCE_DIRS[@]}"; do
+    if [[ -d "$repo_root/$d/$name" ]]; then
+      printf '%s\n' "$repo_root/$d/$name"
+      return 0
     fi
-    skill="$(basename "$dir")"
-    skills+=("$skill")
+  done
+  return 1
+}
+
+discover_skills() {
+  local srcdir dir skill
+  for srcdir in "${SKILL_SOURCE_DIRS[@]}"; do
+    for dir in "$repo_root/$srcdir"/*; do
+      if [[ ! -d "$dir" ]]; then
+        continue
+      fi
+      skill="$(basename "$dir")"
+      skills+=("$skill")
+    done
   done
 }
 
@@ -161,8 +174,7 @@ filter_skills() {
     return
   fi
   for name in "${skill_names[@]}"; do
-    dir="$repo_root/skills/$name"
-    if [[ ! -d "$dir" ]]; then
+    if ! resolve_src "$name" >/dev/null; then
       die "unknown skill: $name"
     fi
   done
@@ -193,8 +205,8 @@ frontmatter_tags_count() {
 
 validate_skill() {
   local skill="$1"
-  local dir="$repo_root/skills/$skill"
-  local label="skills/$skill"
+  local dir="$(resolve_src "$skill")"
+  local label="${dir#"$repo_root"/}"
   local problem=""
   local zh_tags en_tags
   local parity_ok=1
@@ -260,7 +272,7 @@ validate_readme_index() {
     return
   fi
 
-  listed="$(grep -oE '\(skills/[A-Za-z0-9._-]+/\)' "$readme" | sed -E 's|^\(skills/(.+)/\)$|\1|' | sort -u)"
+  listed="$(grep -oE '\((skills|internal-skills)/[A-Za-z0-9._-]+/\)' "$readme" | sed -E 's#^\((skills|internal-skills)/([^/]+)/\)$#\2#' | sort -u)"
 
   for skill in "${skills[@]}"; do
     found=0
@@ -268,17 +280,17 @@ validate_readme_index() {
       found=1
     fi
     if [[ "$found" -eq 0 ]]; then
-      fail "README.md: skills/$skill is not listed in the skill table"
+      fail "README.md: $skill is not listed in the skill table"
     else
-      log "ok   README.md lists skills/$skill"
+      log "ok   README.md lists $skill"
     fi
   done
 
   if [[ -n "$listed" ]]; then
     while IFS= read -r skill; do
       [[ -n "$skill" ]] || continue
-      if [[ ! -d "$repo_root/skills/$skill" ]]; then
-        fail "README.md: lists skills/$skill but no such folder exists"
+      if ! resolve_src "$skill" >/dev/null; then
+        fail "README.md: lists $skill but no such folder exists"
       fi
     done <<<"$listed"
   fi
@@ -411,7 +423,7 @@ check_target() {
   local chain="$3"
   local skill="$4"
 
-  local src="$repo_root/skills/$skill"
+  local src="$(resolve_src "$skill")"
   local root
   local dst
   local label="$display: $skill"

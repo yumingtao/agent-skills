@@ -37,6 +37,16 @@ PLATFORM_TARGETS=(
   "copilot|GitHub Copilot|$HOME/.copilot/skills|COPILOT-INSTRUCTIONS.md,SKILL.md|cmd:copilot"
 )
 
+# Canonical source directories, searched in order. skills/ holds the public
+# collection; internal-skills/ holds repo-internal skills that must stay off
+# public marketplaces (skills.sh indexes only skills/, so internal skills live
+# here). sync/apply.sh and sync/check.sh resolve a skill by name against these
+# directories in order via resolve_src.
+SKILL_SOURCE_DIRS=(
+  "skills"
+  "internal-skills"
+)
+
 # Local state that must never travel into a distributed copy.
 SYNC_COPY_EXCLUDES=(
   ".DS_Store"

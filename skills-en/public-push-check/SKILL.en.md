@@ -1,1 +1,1 @@
-../../skills/public-push-check/SKILL.en.md
+../../internal-skills/public-push-check/SKILL.en.md

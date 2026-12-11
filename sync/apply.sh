@@ -142,22 +142,35 @@ detect_platforms() {
   fi
 }
 
+resolve_src() {
+  local name="$1" d
+  for d in "${SKILL_SOURCE_DIRS[@]}"; do
+    if [[ -d "$repo_root/$d/$name" ]]; then
+      printf '%s\n' "$repo_root/$d/$name"
+      return 0
+    fi
+  done
+  return 1
+}
+
 discover_skills() {
-  local dir skill
-  for dir in "$repo_root"/skills/*; do
-    if [[ ! -d "$dir" ]]; then
-      continue
-    fi
-    skill="$(basename "$dir")"
-    if [[ -f "$dir/SKILL.md" ]]; then
-      skills+=("$skill")
-    else
-      printf 'warn: skills/%s has no SKILL.md; skipped\n' "$skill" >&2
-    fi
+  local srcdir dir skill
+  for srcdir in "${SKILL_SOURCE_DIRS[@]}"; do
+    for dir in "$repo_root/$srcdir"/*; do
+      if [[ ! -d "$dir" ]]; then
+        continue
+      fi
+      skill="$(basename "$dir")"
+      if [[ -f "$dir/SKILL.md" ]]; then
+        skills+=("$skill")
+      else
+        printf 'warn: %s/%s has no SKILL.md; skipped\n' "$srcdir" "$skill" >&2
+      fi
+    done
   done
 
   if [[ ${#skills[@]} -eq 0 ]]; then
-    die "no skills found under $repo_root/skills"
+    die "no skills found under: ${SKILL_SOURCE_DIRS[*]}"
   fi
 }
 
@@ -169,8 +182,7 @@ filter_skills() {
   fi
 
   for name in "${skill_names[@]}"; do
-    dir="$repo_root/skills/$name"
-    if [[ ! -d "$dir" ]]; then
+    if ! dir="$(resolve_src "$name")"; then
       die "unknown skill: $name"
     fi
     if [[ ! -f "$dir/SKILL.md" ]]; then
@@ -226,7 +238,7 @@ preflight_target() {
   local chain="$3"
   local skill="$4"
 
-  local src="$repo_root/skills/$skill"
+  local src="$(resolve_src "$skill")"
   local root
   local dst
   local current
@@ -275,7 +287,7 @@ apply_skill() {
   local chain="$3"
   local skill="$4"
 
-  local src="$repo_root/skills/$skill"
+  local src="$(resolve_src "$skill")"
   local root
   local dst
   local entrypoint=""

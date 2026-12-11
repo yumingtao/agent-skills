@@ -1,1 +1,1 @@
-../../../skills/public-push-check/references/checklist.en.md
+../../../internal-skills/public-push-check/references/checklist.en.md

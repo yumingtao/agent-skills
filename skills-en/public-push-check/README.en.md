@@ -1,1 +1,1 @@
-../../skills/public-push-check/README.en.md
+../../internal-skills/public-push-check/README.en.md
